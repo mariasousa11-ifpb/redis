@@ -13,63 +13,38 @@ app.config['SECRET_KEY'] = 'your-secret-key-here-56549819'
 load_dotenv()
 
 redis_client = redis.Redis(
-    host= os.getenv('REDIS_HOST'),
-    port= int(os.getenv('REDIS_PORT')),
-    username= os.getenv('REDIS_USERNAME'),
-    password= os.getenv('REDIS_PASSWORD'),
-    decode_responses= True,
+    host=os.getenv('REDIS_HOST'),
+    port=int(os.getenv('REDIS_PORT')),
+    username=os.getenv('REDIS_USERNAME'),
+    password=os.getenv('REDIS_PASSWORD'),
+    decode_responses=True,
 )
 
 TASKS_KEY = "todo_tasks"
 
 def get_tasks():
     """
-    ALUNOS: Implementem esta função para buscar tarefas do Redis
-    
-    A função deve:
-    1. Conectar ao Redis
-    2. Buscar dados da chave TASKS_KEY
-    3. Deserializar o JSON
-    4. Retornar uma lista de tarefas
-    5. Tratar erros de conexão
-    
-    Formato esperado de retorno:
-    [
-        {
-            "id": "uuid-string",
-            "text": "Texto da tarefa",
-            "completed": False,
-            "order": 0,
-            "created_at": "2023-11-15T10:30:00.000000"
-        }
-    ]
+    Busca tarefas do Redis na chave TASKS_KEY e deserializa o JSON.
     """
-    # TODO: Implementar busca no Redis
-    # Dados mock para desenvolvimento (remover após implementar Redis)
-    return [
-        {"id": "1", "text": "Implementar conexão Redis", "completed": False, "order": 0},
-        {"id": "2", "text": "Implementar função get_tasks()", "completed": False, "order": 1},
-        {"id": "3", "text": "Implementar função save_tasks()", "completed": False, "order": 2},
-        {"id": "4", "text": "Testar todas as funcionalidades", "completed": False, "order": 3}
-    ]
+    try:
+        tasks_data = redis_client.get(TASKS_KEY)
+        if tasks_data:
+            return json.loads(tasks_data)
+        return []
+    except Exception as e:
+        print(f"Erro ao buscar tarefas no Redis: {e}")
+        return []
 
 def save_tasks(tasks):
     """
-    ALUNOS: Implementem esta função para salvar tarefas no Redis
-    
-    A função deve:
-    1. Conectar ao Redis
-    2. Serializar a lista de tarefas para JSON
-    3. Salvar na chave TASKS_KEY
-    4. Retornar True se sucesso, False se erro
-    5. Tratar erros de conexão
-    
-    Parâmetros:
-    - tasks: Lista de dicionários com as tarefas
+    Serializa a lista de tarefas para JSON e salva na chave TASKS_KEY do Redis.
     """
-    # TODO: Implementar salvamento no Redis
-    print(f"MOCK: Salvando {len(tasks)} tarefas no Redis")
-    return False  # Mudar para True após implementar
+    try:
+        redis_client.set(TASKS_KEY, json.dumps(tasks, ensure_ascii=False))
+        return True
+    except Exception as e:
+        print(f"Erro ao salvar tarefas no Redis: {e}")
+        return False
 
 def get_pending_count():
     """Contar tarefas pendentes"""
@@ -113,7 +88,6 @@ def api_add_task():
                 'error': 'Texto da tarefa é obrigatório'
             }), 400
         
-        # ALUNOS: Esta parte funcionará apenas após implementar get_tasks() e save_tasks()
         tasks = get_tasks()
         
         # Criar nova tarefa
@@ -135,7 +109,7 @@ def api_add_task():
         else:
             return jsonify({
                 'success': False,
-                'error': 'Erro ao salvar tarefa - Redis não implementado'
+                'error': 'Erro ao salvar tarefa no Redis'
             }), 500
             
     except Exception as e:
@@ -148,7 +122,6 @@ def api_add_task():
 def api_delete_task(task_id):
     """API para remover tarefa"""
     try:
-        # ALUNOS: Esta parte funcionará apenas após implementar get_tasks() e save_tasks()
         tasks = get_tasks()
         tasks = [task for task in tasks if task['id'] != task_id]
         
@@ -160,7 +133,7 @@ def api_delete_task(task_id):
         else:
             return jsonify({
                 'success': False,
-                'error': 'Erro ao remover tarefa - Redis não implementado'
+                'error': 'Erro ao remover tarefa no Redis'
             }), 500
             
     except Exception as e:
@@ -173,7 +146,6 @@ def api_delete_task(task_id):
 def api_toggle_task(task_id):
     """API para marcar/desmarcar tarefa como concluída"""
     try:
-        # ALUNOS: Esta parte funcionará apenas após implementar get_tasks() e save_tasks()
         tasks = get_tasks()
         
         for task in tasks:
@@ -189,7 +161,7 @@ def api_toggle_task(task_id):
         else:
             return jsonify({
                 'success': False,
-                'error': 'Erro ao atualizar tarefa - Redis não implementado'
+                'error': 'Erro ao atualizar tarefa no Redis'
             }), 500
             
     except Exception as e:
@@ -205,7 +177,6 @@ def api_reorder_tasks():
         data = request.get_json()
         task_ids = data.get('task_ids', [])
         
-        # ALUNOS: Esta parte funcionará apenas após implementar get_tasks() e save_tasks()
         tasks = get_tasks()
         
         # Criar mapa de tarefas por ID
@@ -227,7 +198,7 @@ def api_reorder_tasks():
         else:
             return jsonify({
                 'success': False,
-                'error': 'Erro ao reordenar tarefas - Redis não implementado'
+                'error': 'Erro ao reordenar tarefas no Redis'
             }), 500
             
     except Exception as e:
@@ -238,37 +209,3 @@ def api_reorder_tasks():
 
 if __name__ == '__main__':
     app.run(debug=True, port=5001)
-
-# DICAS PARA ALUNOS:
-#
-# 1. CONFIGURAÇÃO REDIS:
-#    redis_client = redis.Redis(
-#        host='seu-host',
-#        port=6379,
-#        password='sua-senha',  # se necessário
-#        db=0,
-#        decode_responses=True
-#    )
-#
-# 2. IMPLEMENTAR get_tasks():
-#    try:
-#        tasks_data = redis_client.get(TASKS_KEY)
-#        if tasks_data:
-#            return json.loads(tasks_data)
-#        return []
-#    except:
-#        return []
-#
-# 3. IMPLEMENTAR save_tasks():
-#    try:
-#        redis_client.set(TASKS_KEY, json.dumps(tasks))
-#        return True
-#    except:
-#        return False
-#
-# 4. TESTAR CONEXÃO:
-#    try:
-#        redis_client.ping()
-#        print("Redis conectado!")
-#    except:
-#        print("Erro ao conectar ao Redis")
